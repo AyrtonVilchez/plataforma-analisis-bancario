@@ -1,12 +1,12 @@
-# Plataforma de Analisis Bancario
+# Plataforma de Análisis Bancario
 
-Plataforma de datos bancarios construida con **Azure Databricks, Apache Spark, Delta Lake, and Unity Catalog**. Este proyecto muesta como ingestar, transformar, validar, modelar y analizar datos bancarios usando una Arquitectura Medallion escalable.
+Plataforma de datos bancarios construida con **Azure Databricks, Apache Spark, Delta Lake y Unity Catalog**. Este proyecto muesta como ingestar, transformar, validar, modelar y analizar datos bancarios usando una Arquitectura Medallion escalable.
 
 ## Project Overview
 
-La pltaforma procesa datos bancarios, incluyendo clientes, cuentas, agencias y transacciones financieras.
+La plataforma procesa datos bancarios, incluyendo clientes, cuentas, agencias y transacciones financieras.
 
-Se implementa un completo piepeline de datos desde la ingesta de datos brutos hasta los datasets analiticos, incorporando controles de calidad de datos, patrones de procesamiento incrementa, optimización de rendimiento y orquestación de workflow.
+Se implementa un completo pipeline de datos desde la ingesta de datos brutos hasta los datasets analiticos, incorporando controles de calidad de datos, patrones de procesamiento incremental, optimización de rendimiento y orquestación de workflow.
 
 ## Arquitectura
 
@@ -28,10 +28,10 @@ flowchart TD
 ```
 
 ### Capa Bronze
-- Ingesta archivos CSV and JSONL.
+- Ingesta archivos CSV y JSONL.
 - Almacena datos en tabla Delta.
 - Adiciona metadatos de ingesta.
-- Guardan las fuentes de datos para downstream processing.
+- Guarda las fuentes de datos para downstream processing.
 
 ### Capa Silver
 - Limpia y estandariza entidades bancarias.
@@ -151,9 +151,9 @@ plataforma-analisis-bancario/
 
 ## Status del proyecto
 
-El pipelines principal ha sido implementado y ejecutado con exito en Azure Databricks.
+El pipeline principal ha sido implementado y ejecutado con éxito en Azure Databricks.
 
-El desarrollo reciente se enfoca en organizar el repositorio, codigo reusable, depliegue automático e integración CI/CD.
+El desarrollo reciente se enfoca en organizar el repositorio, código reusable, depliegue automático e integración CI/CD.
 
 ## Descargo de Responsabilidades
 
