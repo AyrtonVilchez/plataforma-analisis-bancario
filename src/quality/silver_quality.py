@@ -157,3 +157,202 @@ def apply_customer_quality_rules(df: DataFrame) -> DataFrame:
             )
         )
     )
+
+
+def apply_account_quality_rules(df: DataFrame) -> DataFrame:
+    """
+    Aplica reglas de calidad de datos a los registros de cuentas.
+    
+    Agrega una razón de rechazo para cada registro invalido.
+    """
+    valid_account_types = [
+        "SAVINGS",
+        "CHECKING",
+        "FIXED_TERM"
+    ]
+
+    valid_currencies = [
+        "PEN",
+        "USD"
+    ]
+
+    valid_account_status = [
+        "ACTIVE",
+        "INACTIVE",
+        "BLOCKED"
+    ]
+
+    return (
+        df.withColumn(
+            "_rejection_reason",
+            F.concat_ws(
+                ", ",
+
+                F.when(
+                    F.col("account_id").isNull(),
+                    "MISSING_ACCOUNT_ID"
+                ),
+
+                F.when(
+                    F.col("customer_id").isNull(),
+                    "MISSING_CUSTOMER_ID"
+                ),
+
+                F.when(
+                    F.col("customer_id").isNotNull()
+                    & (~F.col("_customer_exists")),
+                    "INVALID_CUSTOMER_REFERENCE"
+                ),
+
+                F.when(
+                    F.col("branch_id").isNull(),
+                    "MISSING_BRANCH_ID"
+                ),
+
+                F.when(
+                    F.col("branch_id").isNotNull()
+                    & (~F.col("_branch_exists")),
+                    "INVALID_BRANCH_REFERENCE"
+                ),
+
+                F.when(
+                    F.col("account_type").isNull()
+                    | (~F.col("account_type").isin(valid_account_types)),
+                    "INVALID_ACCOUNT_TYPE"
+                ),
+
+                F.when(
+                    F.col("balance").isNull(),
+                    "INVALID_BALANCE"
+                ),
+
+                F.when(
+                    F.col("balance") < 0,
+                    "NEGATIVE_BALANCE"
+                ),
+
+                F.when(
+                    F.col("currency").isNull()
+                    | (~F.col("currency").isin(valid_currencies)),
+                    "INVALID_CURRENCY"
+                ),
+
+                F.when(
+                    F.col("opening_date").isNull()
+                    | (F.col("opening_date") > F.current_date()),
+                    "INVALID_OPENING_DATE"
+                ),
+
+                F.when(
+                    F.col("account_status").isNull()
+                    | (~F.col("account_status").isin(valid_account_status)),
+                    "INVALID_ACCOUNT_STATUS"
+                ),
+
+                F.when(
+                    F.col("_is_duplicate"),
+                    "DUPLICATE_ACCOUNT_ID"
+                )
+            )
+        )
+    )
+
+def apply_transaction_quality_rules(df: DataFrame) -> DataFrame:
+    """
+    Aplica reglas de calidad de datos a los registros de cuentas.
+    
+    Agrega una razón de rechazo para cada registro invalido.
+    """
+    valid_transaction_types = [
+        "DEPOSIT",
+        "WITHDRAWAL",
+        "TRANSFER",
+        "PAYMENT"
+    ]
+
+    valid_currencies = [
+        "PEN",
+        "USD"
+    ]
+
+    valid_statuses = [
+        "COMPLETED",
+        "PENDING",
+        "REJECTED"
+    ]
+
+    valid_channels = [
+        "MOBILE_APP",
+        "WEB",
+        "ATM",
+        "BRANCH",
+        "POS"
+    ]
+
+    return (
+        df.withColumn(
+            "_rejection_reason",
+            F.concat_ws(
+                ", ",
+                F.when(
+                    F.col("transaction_id").isNull(),
+                    "MISSING_TRANSACTION_ID"
+                ),
+
+                F.when(
+                    F.col("account_id").isNull(),
+                    "MISSING_ACCOUNT_ID"
+                ),
+
+                F.when(
+                    F.col("account_id").isNotNull()
+                    & (~F.col("_account_exists")),
+                    "INVALID_ACCOUNT_REFERENCE"
+                ),
+
+                F.when(
+                    F.col("amount").isNull(),
+                    "INVALID_AMOUNT"
+                ),
+
+                F.when(
+                    F.col("amount") <= 0,
+                    "NON_POSITIVE_AMOUNT"
+                ),
+
+                F.when(
+                    F.col("transaction_date").isNull(),
+                    "INVALID_TRANSACTION_DATE"
+                ),
+
+                F.when(
+                    F.col("transaction_type").isNull()
+                    | (~F.col("transaction_type").isin(valid_transaction_types)),
+                    "INVALID_TRANSACTION_TYPE"
+                ),
+
+                F.when(
+                    F.col("currency").isNull()
+                    | (~F.col("currency").isin(valid_currencies)),
+                    "INVALID_CURRENCY"
+                ),
+
+                F.when(
+                    F.col("status").isNull()
+                    | (~F.col("status").isin(valid_statuses)),
+                    "INVALID_STATUS"
+                ),
+
+                F.when(
+                    F.col("channel").isNull()
+                    | (~F.col("channel").isin(valid_channels)),
+                    "INVALID_CHANNEL"
+                ),
+
+                F.when(
+                    F.col("_is_duplicate"),
+                    "DUPLICATE_TRANSACTION_ID"
+                )
+            )
+        )
+    )
