@@ -1,7 +1,14 @@
 
+import logging
+
 from pyspark.sql import DataFrame
-from src.config.settings import RAW_VOLUME, BRONZE_TABLES
 from pyspark.sql import functions as F
+
+# ============================================
+# LOGGING CONFIGURATION
+# ============================================
+
+logger = logging.getLogger(__name__)
 
 
 def read_raw_file(
@@ -13,30 +20,61 @@ def read_raw_file(
     Lee un archivo de origen usando el formato especificado.
     """
 
-    reader = (
-        spark.read
-        .format(file_format)
-        .option("inferSchema", "false")
+    logger.info(
+        "Iniciando lectura del archivo: %s | Formato: %s",
+        file_path,
+        file_format
     )
 
-    if file_format.lower() == "csv":
-        reader = reader.option("header", "true")
+    try:
+        reader = (
+            spark.read
+            .format(file_format)
+            .option("inferSchema", "false")
+        )
 
-    return reader.load(file_path)
+        if file_format.lower() == "csv":
+            reader = reader.option("header", "true")
 
+        df = reader.load(file_path)
+
+        logger.info(
+            "Lectura del archivo completada correctamente: %s",
+            file_path
+        )
+
+        return df
+
+    except Exception:
+        logger.exception(
+            "Error al leer el archivo: %s | Formato: %s",
+            file_path,
+            file_format
+        )
+        raise
 
 def add_ingestion_metadata(df: DataFrame) -> DataFrame:
     """
     Agrega columnas de metadatos a un DataFrame.
     """
 
-    return (
-        df
-        .withColumn("_ingestion_timestamp", F.current_timestamp())
-        .withColumn("_source_file", F.col("_metadata.file_name"))
-        .withColumn("_ingestion_date", F.current_date())
-    )
+    logger.info("Iniciando incorporación de metadatos de ingesta.")
 
+    try:
+        df_with_metadata = (
+            df
+            .withColumn("_ingestion_timestamp", F.current_timestamp())
+            .withColumn("_source_file", F.col("_metadata.file_name"))
+            .withColumn("_ingestion_date", F.current_date())
+        )
+
+        logger.info("Metadatos de ingesta incorporados correctamente.")
+
+        return df_with_metadata
+
+    except Exception:
+        logger.exception("Error al incorporar metadatos de ingesta.")
+        raise
 
 def write_bronze_table(
     df: DataFrame,
@@ -47,13 +85,30 @@ def write_bronze_table(
     Usa el modo overwrite, que coincide con el pipeline actual.
     """
 
-    (
-        df.write
-        .format("delta")
-        .mode("overwrite")
-        .saveAsTable(table_name)
+    logger.info(
+        "Iniciando escritura Delta | Tabla: %s | Modo: overwrite",
+        table_name
     )
 
+    try:
+        (
+            df.write
+            .format("delta")
+            .mode("overwrite")
+            .saveAsTable(table_name)
+        )
+
+        logger.info(
+            "Escritura Delta completada correctamente | Tabla: %s",
+            table_name
+        )
+
+    except Exception:
+        logger.exception(
+            "Error durante la escritura Delta | Tabla: %s",
+            table_name
+        )
+        raise
 
 def ingest_to_bronze(
     spark,
@@ -62,20 +117,40 @@ def ingest_to_bronze(
     table_name: str
 ) -> DataFrame:
     """
-    Ejecuta el proceso compleo de ingesta de Raw-to-Bronze.
+    Ejecuta el proceso completo de ingesta de Raw-to-Bronze.
     """
 
-    df_raw = read_raw_file(
-        spark,
+    logger.info(
+        "Iniciando proceso de ingesta | Archivo: %s | Tabla destino: %s",
         file_path,
-        file_format
-    )
-
-    df_bronze = add_ingestion_metadata(df_raw)
-
-    write_bronze_table(
-        df_bronze,
         table_name
     )
 
-    return df_bronze
+    try:
+        df_raw = read_raw_file(
+            spark,
+            file_path,
+            file_format
+        )
+
+        df_bronze = add_ingestion_metadata(df_raw)
+
+        write_bronze_table(
+            df_bronze,
+            table_name
+        )
+
+        logger.info(
+            "Proceso de ingesta finalizado correctamente | Tabla: %s",
+            table_name
+        )
+
+        return df_bronze
+
+    except Exception:
+        logger.exception(
+            "Falló el proceso de ingesta | Archivo: %s | Tabla: %s",
+            file_path,
+            table_name
+        )
+        raise
