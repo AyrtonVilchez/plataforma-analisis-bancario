@@ -1,7 +1,14 @@
+import logging
 
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
+
+# ============================================
+# LOGGING CONFIGURATION
+# ============================================
+
+logger = logging.getLogger(__name__)
 
 
 def normalize_identifier(
@@ -13,16 +20,34 @@ def normalize_identifier(
     Cadenas vacias son convertidas a NULL.
     """
 
-    return df.withColumn(
-        column_name,
-        F.when(
-            F.trim(F.col(column_name)) == "",
-            F.lit(None).cast("string")
-        ).otherwise(
-            F.upper(F.trim(F.col(column_name)))
-        )
+    logger.info(
+        "Iniciando normalización de la columna: %s", 
+        column_name
     )
 
+    try:
+        df_normalized = (
+            df
+            .withColumn(
+                column_name,
+                F.when(
+                    F.trim(F.col(column_name)) == "",
+                    F.lit(None).cast("string")
+                ).otherwise(
+                    F.upper(F.trim(F.col(column_name)))
+                )
+            )
+        )
+        
+        logger.info("Columna normalizada correctamente.")
+
+        return df_normalized
+    
+    except Exception:
+        logger.exception("Error al nomalizar la columna: %s",
+         column_name
+        )
+        raise           
 
 def identify_duplicates(
     df: DataFrame,
@@ -36,28 +61,43 @@ def identify_duplicates(
     El registro más recientemente ingesado recibe row_number = 1.
     Null o cadenas vacias no son marcadas como duplicados.
     """
-
-    window_spec = (
-        Window
-        .partitionBy(key_column)
-        .orderBy(
-            F.col("_ingestion_timestamp").desc_nulls_last(),
-            F.col("_source_file").asc()
-        )
+    logger.info(
+        "Iniciando identificacion de duplicados de la columna: %s", 
+        key_column
     )
 
-    return (
-        df
-        .withColumn(
-            "_row_number",
-            F.row_number().over(window_spec)
-        )
-        .withColumn(
-            "_is_duplicate",
-            (
-                F.col(key_column).isNotNull()
-                & (F.trim(F.col(key_column)) != "")
-                & (F.col("_row_number") > 1)
+    try:
+        window_spec = (
+            Window
+            .partitionBy(key_column)
+            .orderBy(
+                F.col("_ingestion_timestamp").desc_nulls_last(),
+                F.col("_source_file").asc()
             )
         )
-    )
+
+        df_duplicated = (
+            df
+            .withColumn(
+                "_row_number",
+                F.row_number().over(window_spec)
+            )
+            .withColumn(
+                "_is_duplicate",
+                (
+                    F.col(key_column).isNotNull()
+                    & (F.trim(F.col(key_column)) != "")
+                    & (F.col("_row_number") > 1)
+                )
+            )
+        )
+
+        logger.info("Columna identificada correctamente.")
+
+        return (df_duplicated)
+    except Exception:
+        logger.exception("Error al identificar duplicados de la columna: %s",
+         key_column
+        )
+        raise
+    
