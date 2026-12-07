@@ -10,7 +10,6 @@ from pyspark.sql.window import Window
 
 logger = logging.getLogger(__name__)
 
-
 def normalize_identifier(
     df: DataFrame,
     column_name: str
@@ -21,7 +20,7 @@ def normalize_identifier(
     """
 
     logger.info(
-        "Iniciando normalización de la columna: %s", 
+        "Iniciando normalización de la columna: %s",
         column_name
     )
 
@@ -38,16 +37,20 @@ def normalize_identifier(
                 )
             )
         )
-        
-        logger.info("Columna normalizada correctamente.")
+
+        logger.info(
+            "Normalización de la columna completada: %s",
+            column_name
+        )
 
         return df_normalized
-    
+
     except Exception:
-        logger.exception("Error al nomalizar la columna: %s",
-         column_name
+        logger.exception(
+            "Error al normalizar la columna: %s",
+            column_name
         )
-        raise           
+        raise
 
 def identify_duplicates(
     df: DataFrame,
@@ -58,11 +61,12 @@ def identify_duplicates(
     de ingestión y el nombre del archivo fuente como criterios
     de ordenamiento.
 
-    El registro más recientemente ingesado recibe row_number = 1.
-    Null o cadenas vacias no son marcadas como duplicados.
+    El registro más recientemente ingresado recibe row_number = 1.
+    Null o cadenas vacías no son marcadas como duplicados.
     """
+
     logger.info(
-        "Iniciando identificacion de duplicados de la columna: %s", 
+        "Iniciando identificación de duplicados | Columna: %s",
         key_column
     )
 
@@ -92,12 +96,16 @@ def identify_duplicates(
             )
         )
 
-        logger.info("Columna identificada correctamente.")
+        logger.info(
+            "Identificación de duplicados completada | Columna: %s",
+            key_column
+        )
 
-        return (df_duplicated)
+        return df_duplicated
+
     except Exception:
-        logger.exception("Error al identificar duplicados de la columna: %s",
-         key_column
+        logger.exception(
+            "Error al identificar duplicados | Columna: %s",
+            key_column
         )
         raise
-    
