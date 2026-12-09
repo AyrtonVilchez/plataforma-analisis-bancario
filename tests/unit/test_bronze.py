@@ -6,8 +6,13 @@ from pyspark.sql.types import (
     DateType
 )
 
-from src.ingestion.bronze import add_ingestion_metadata
+from unittest.mock import MagicMock
 
+from src.ingestion.bronze import (
+    add_ingestion_metadata,
+    read_raw_file,
+    write_bronze_table
+)
 
 def test_add_ingestion_metadata(spark_session):
     # Arrange: DataFrame de entrada con metadatos de archivo simulados.
@@ -55,4 +60,53 @@ def test_add_ingestion_metadata(spark_session):
     assert all(row["_ingestion_date"] is not None for row in rows)
 
 
+def test_read_raw_file_csv():
+    # Arrange: simular el lector de Spark.
+    spark = MagicMock()
+    expected_df = MagicMock()
 
+    reader = spark.read.format.return_value
+    reader.option.return_value = reader
+    reader.load.return_value = expected_df
+
+    # Act: ejecutar la función.
+    result = read_raw_file(
+        spark=spark,
+        file_path="/Volumes/banco/banking_analytics/banking_files/customers.csv",
+        file_format="csv"
+    )
+
+    # Assert: validar el resultado y las opciones de lectura.
+    assert result is expected_df
+
+    spark.read.format.assert_called_once_with("csv")
+
+    reader.option.assert_any_call("inferSchema", "false")
+    reader.option.assert_any_call("header", "true")
+
+    reader.load.assert_called_once_with(
+        "/Volumes/banco/banking_analytics/banking_files/customers.csv"
+    )
+
+def test_write_bronze_table():
+    # Arrange
+    df = MagicMock()
+    writer = df.write
+
+    writer.format.return_value = writer
+    writer.mode.return_value = writer
+
+    # Act
+    result = write_bronze_table(
+        df=df,
+        table_name="banco.banking_analytics.test_bronze"
+    )
+
+    # Assert
+    assert result is None
+
+    writer.format.assert_called_once_with("delta")
+    writer.mode.assert_called_once_with("overwrite")
+    writer.saveAsTable.assert_called_once_with(
+        "banco.banking_analytics.test_bronze"
+    )
